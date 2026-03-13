@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Insight Denied</title>
+  <style>
+    :root{
+      --bg:#10131a;
+      --panel:#1a2130;
+      --panel2:#202a3e;
+      --accent:#4fc3f7;
+      --accent2:#ffd166;
+      --good:#72f1b8;
+      --bad:#ff6b6b;
+      --text:#e8edf7;
+      --muted:#8ea0c2;
+      --border:#33415f;
+      --pixel: 2px;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{
+      margin:0; padding:0; background:var(--bg); color:var(--text);
+      font-family: "Trebuchet MS", "Segoe UI", Tahoma, sans-serif;
+      height:100%; overflow:hidden;
+    }
+    body{
+      display:flex; align-items:center; justify-content:center;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.03), transparent 30%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255,255,255,.02) 0px,
+          rgba(255,255,255,.02) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        var(--bg);
+    }
+    #game{
+      width:min(100vw, 980px);
+      height:min(100vh, 760px);
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:10px;
+    }
+    .topbar{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .titleBox,.hud{
+      background:var(--panel);
+      border:2px solid var(--border);
+      border-radius:8px;
+      padding:10px 12px;
+      box-shadow:0 6px 0 rgba(0,0,0,.25);
+    }
+    .title{
+      margin:0;
+      letter-spacing:1px;
+      font-size:clamp(22px,4vw,34px);
+      color:var(--accent2);
+      text-shadow:2px 2px 0 #000;
+    }
+    .subtitle{
+      font-size:12px; color:var(--muted); margin-top:3px;
+    }
+    .hud{
+      display:flex; gap:12px; flex:1; justify-content:space-around; flex-wrap:wrap;
+      min-width:280px;
+    }
+    .stat{
+      min-width:110px;
+      font-size:13px;
+    }
+    .stat b{display:block; color:var(--accent2); font-size:14px; margin-bottom:3px}
+    #stageWrap{
+      flex:1;
+      display:grid;
+      grid-template-columns: 1.45fr .9fr;
+      gap:10px;
+      min-height:0;
+    }
+    .panel{
+      background:var(--panel);
+      border:2px solid var(--border);
+      border-radius:10px;
+      position:relative;
+      overflow:hidden;
+      box-shadow:0 8px 0 rgba(0,0,0,.22);
+      min-height:0;
+    }
+    #mainPanel{
+      padding:10px;
+      overflow:auto;
+      display:flex;
+      flex-direction:column;
+      min-height:0;
+    }
+    #sidePanel{display:flex; flex-direction:column; padding:10px; gap:10px;}
+    .phaseTag{
+      display:inline-block;
+      background:var(--accent2);
+      color:#111;
+      font-weight:700;
+      padding:4px 8px;
+      border-radius:999px;
+      font-size:12px;
+      margin-bottom:8px;
+    }
+    .phaseTitle{
+      font-size:24px; margin:0 0 8px 0;
+      text-shadow:2px 2px 0 #000;
+    }
+    .desc{
+      color:var(--muted); font-size:14px; margin-bottom:10px;
+    }
+    .mono{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size:12px;
+    }
+    .btnRow{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+    button{
+      background:var(--panel2); color:var(--text);
+      border:2px solid var(--border); border-radius:8px;
+      padding:10px 12px; cursor:pointer; font-weight:700;
+      box-shadow:0 4px 0 rgba(0,0,0,.25);
+      transition:transform .05s ease, filter .15s ease;
+    }
+    button:hover{filter:brightness(1.08)}
+    button:active{transform:translateY(2px)}
+    button.primary{background:linear-gradient(180deg, #5fd3ff, #2f83c8); color:#08131d; border-color:#7be0ff}
+    button.good{background:linear-gradient(180deg, #85ffcf, #36b68d); color:#071712; border-color:#9fffd9}
+    button.warn{background:linear-gradient(180deg, #ffd980, #d29b2c); color:#191000; border-color:#ffe4a7}
+    button.bad{background:linear-gradient(180deg, #ff9d9d, #c94b4b); color:#200707; border-color:#ffb8b8}
+    #canvas{
+      width:100%; height:100%; background:#0d1118; border:2px solid #222e46; border-radius:8px;
+      image-rendering: pixelated;
+      touch-action: manipulation;
+      display:block;
+    }
+    .miniBox{
+      background:var(--panel2);
+      border:2px solid var(--border);
+      border-radius:8px;
+      padding:10px;
+    }
+    .miniHeader{
+      color:var(--accent2);
+      font-weight:700; margin-bottom:6px;
+    }
+    .meter{
+      height:18px; background:#0d1421; border:2px solid var(--border);
+      border-radius:999px; overflow:hidden;
+      box-shadow:inset 0 2px 5px rgba(0,0,0,.35);
+    }
+    .fill{
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg, #4fc3f7, #72f1b8, #ffd166);
+      transition:width .25s ease;
+    }
+    .quote{
+      color:#d9e3f7;
+      font-style:italic;
+      font-size:13px;
+      min-height:56px;
+      line-height:1.35;
+    }
+    .small{
+      color:var(--muted); font-size:12px;
+    }
+
+    /* Phase 1 log */
+    #logArea{
+      background:#0b0f17;
+      border:2px solid var(--border);
+      border-radius:8px;
+      padding:8px;
+      height:300px;
+      overflow:auto;
+      position:relative;
+      touch-action: manipulation;
+    }
+    .logLine{
+      padding:5px 7px;
+      margin-bottom:6px;
+      border-radius:6px;
+      border:1px solid #29334d;
+      background:#121827;
+      cursor:pointer;
+      user-select:none;
+    }
+    .logLine.goodPick{outline:2px solid var(--good); background:#152820}
+    .logLine.badPick{outline:2px solid #8f4652}
+    .logLine .meta{color:#8db7d9}
+    .floatHint{
+      position:absolute; pointer-events:none; font-weight:700; font-size:13px;
+      animation:pop .8s forwards;
+      text-shadow:1px 1px 0 #000;
+    }
+    @keyframes pop{
+      0%{opacity:0; transform:translateY(8px) scale(.9)}
+      30%{opacity:1}
+      100%{opacity:0; transform:translateY(-18px) scale(1.1)}
+    }
+
+    /* Phase 2 */
+    .wordBank,.connections,.slides,.detailCards{
+      display:flex; flex-wrap:wrap; gap:8px;
+    }
+    .chip{
+      background:#152036; border:2px solid #395279; color:#ecf2ff;
+      padding:8px 10px; border-radius:999px; cursor:pointer; font-weight:700;
+      user-select:none;
+    }
+    .chip.selected{background:#2d4f7a; border-color:#80d9ff}
+    .slot{
+      min-width:120px; min-height:44px;
+      border:2px dashed #5271a3; border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      padding:8px; color:#8ea0c2;
+      background:#10182a;
+      text-align:center;
+    }
+    .slot.filled{border-style:solid; color:#fff; background:#17253d}
+    .formula{
+      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+      margin:10px 0;
+    }
+    .eq{font-size:24px; font-weight:700; color:var(--accent2)}
+
+    /* Phase 3 */
+    .vizOptions{
+      display:grid;
+      grid-template-columns:repeat(2, minmax(0,1fr));
+      gap:10px;
+    }
+    .card{
+      background:#111a2c;
+      border:2px solid #30476d;
+      border-radius:10px; padding:10px; cursor:pointer;
+      min-height:110px;
+    }
+    .card.selected{outline:3px solid var(--good)}
+    .preview{
+      height:60px; border-radius:6px; background:#0c1220; border:1px solid #29334d; margin-top:8px;
+      position:relative; overflow:hidden;
+    }
+    .linePreview::before{
+      content:""; position:absolute; inset:auto 0 0 0; height:100%;
+      background:
+        linear-gradient(transparent 85%, rgba(255,255,255,.05) 85%),
+        linear-gradient(135deg, transparent 45%, #7cc8ff 46%, #7cc8ff 49%, transparent 50%);
+      background-size:100% 12px, 100% 100%;
+      opacity:.95;
+    }
+    .heatPreview::before{
+      content:""; position:absolute; inset:8px;
+      background:
+      radial-gradient(circle at 25% 50%, rgba(255,100,100,.8), transparent 22%),
+      radial-gradient(circle at 55% 25%, rgba(255,170,80,.8), transparent 20%),
+      radial-gradient(circle at 70% 70%, rgba(255,70,70,.8), transparent 18%),
+      radial-gradient(circle at 35% 75%, rgba(255,210,90,.8), transparent 16%),
+      #0f1728;
+    }
+    .barPreview::before{
+      content:""; position:absolute; left:10px; right:10px; bottom:8px; top:8px;
+      background:
+        linear-gradient(to top, #6bbcff 0 40%, transparent 40%) 0 100%/15% 100%,
+        linear-gradient(to top, #9bd79b 0 70%, transparent 70%) 22% 100%/15% 100%,
+        linear-gradient(to top, #ffb26b 0 30%, transparent 30%) 44% 100%/15% 100%,
+        linear-gradient(to top, #c299ff 0 82%, transparent 82%) 66% 100%/15% 100%,
+        linear-gradient(to top, #ffd166 0 52%, transparent 52%) 88% 100%/15% 100%;
+      background-repeat:no-repeat;
+    }
+    .piePreview::before{
+      content:""; position:absolute; width:56px; height:56px; border-radius:50%;
+      inset:2px 0 0 0; margin:auto;
+      background:conic-gradient(#6bbcff 0 35%, #ffd166 35% 62%, #72f1b8 62% 80%, #ff7f7f 80% 100%);
+    }
+
+    /* Phase 4 */
+    .slide{
+      width:calc(50% - 6px);
+      min-height:115px;
+      background:#10172a;
+      border:2px dashed #516e9f;
+      border-radius:10px; padding:8px;
+    }
+    .slide.ready{border-style:solid; background:#17253d}
+    .snippet{
+      display:block; width:100%; text-align:left; margin-bottom:6px;
+      background:#16233a; border:1px solid #34527a; color:#eaf2ff;
+      border-radius:8px; padding:8px; cursor:pointer;
+    }
+    .toggleRow{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .scale{
+      display:flex; gap:4px;
+    }
+    .scale button{padding:8px 10px}
+    .selectedMode{outline:3px solid var(--accent2)}
+
+
+    .phase4Wrap{
+      display:flex;
+      flex-direction:column;
+      min-height:100%;
+      gap:0;
+    }
+    .phase4Body{
+      flex:1;
+      min-height:0;
+      overflow:auto;
+      padding-right:2px;
+      padding-bottom:10px;
+    }
+    .phase4Footer{
+      position:sticky;
+      bottom:0;
+      background:linear-gradient(180deg, rgba(26,33,48,.1), rgba(26,33,48,.98) 35%);
+      padding-top:10px;
+      margin-top:4px;
+      z-index:2;
+    }
+    /* Phase 5 */
+    #presentArea{
+      display:grid; grid-template-columns: 1fr 1fr; gap:12px; height:100%;
+    }
+    .leaderArea,.responseArea{
+      background:#10182a; border:2px solid #31496f; border-radius:10px; padding:10px;
+      overflow:auto;
+    }
+    .avatarRow{display:flex; gap:10px; align-items:flex-start; margin-bottom:12px}
+    .avatar{
+      width:70px; height:70px; border-radius:10px;
+      background:#18243c; border:2px solid #45659b;
+      position:relative; flex:0 0 auto;
+    }
+    .avatar::before{
+      content:""; position:absolute; left:50%; top:14px; transform:translateX(-50%);
+      width:20px; height:20px; border-radius:50%; background:#f2d3b1;
+      box-shadow:0 0 0 3px #3f5c8f;
+    }
+    .avatar::after{
+      content:""; position:absolute; left:50%; bottom:10px; transform:translateX(-50%);
+      width:36px; height:22px; border-radius:10px 10px 4px 4px; background:#587db8;
+    }
+    .bubble{
+      background:#eaf2ff; color:#111; border-radius:14px; padding:10px 12px; position:relative; flex:1;
+      font-weight:700;
+    }
+    .bubble::before{
+      content:""; position:absolute; left:-10px; top:18px; border:10px solid transparent; border-right-color:#eaf2ff;
+    }
+    .detail{
+      width:100%; text-align:left;
+      background:#16233a; border:2px solid #35537c; border-radius:10px; padding:10px;
+      color:#f0f6ff; cursor:pointer; margin-bottom:8px;
+    }
+    .detail.used{opacity:.45; cursor:not-allowed}
+    .decision{
+      padding:10px; border-radius:10px; font-weight:700; margin-top:8px;
+    }
+    .yes{background:#183827; color:#a8ffcb}
+    .no{background:#3a1d22; color:#ffb1b1}
+    .neutral{background:#393116; color:#ffe497}
+    .approvalDots{display:flex; gap:8px; margin:8px 0}
+    .dot{
+      width:20px; height:20px; border-radius:50%; background:#26344f; border:2px solid #4d6896;
+    }
+    .dot.win{background:#72f1b8}
+    .dot.lose{background:#ff7d7d}
+    .dot.pending{background:#ffd166}
+
+    /* Start / end overlay */
+    .overlay{
+      position:absolute; inset:0;
+      background:linear-gradient(180deg, rgba(10,14,22,.96), rgba(11,17,27,.98));
+      display:flex; align-items:center; justify-content:center;
+      z-index:20;
+      padding:16px;
+    }
+    .overlayCard{
+      max-width:760px; width:100%;
+      background:var(--panel);
+      border:2px solid var(--border);
+      border-radius:14px;
+      padding:18px;
+      box-shadow:0 10px 0 rgba(0,0,0,.25);
+    }
+    .big{
+      font-size:clamp(26px, 5vw, 40px);
+      margin:0 0 10px 0;
+      color:var(--accent2);
+      text-shadow:2px 2px 0 #000;
+    }
+    .cols{
+      display:grid; grid-template-columns:1fr 1fr; gap:12px;
+    }
+    .badge{
+      display:inline-block; padding:5px 8px; border-radius:999px; font-size:12px; font-weight:700;
+      background:#16223a; border:1px solid #3c5785; color:#d9ebff; margin:4px 6px 0 0;
+    }
+    .statsGrid{
+      display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px;
+    }
+    .statCard{
+      background:#11182b; border:2px solid #32486e; border-radius:10px; padding:12px;
+      text-align:center;
+    }
+    .statCard .n{font-size:28px; color:var(--accent2); font-weight:800}
+    .footerBtns{
+      display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:12px;
+    }
+    .ticker{
+      font-size:12px; color:#92a4c9; background:#0d1220; border:1px solid #263654;
+      padding:8px 10px; border-radius:8px; margin-top:8px;
+    }
+
+    @media (max-width: 820px){
+      #game{height:100vh; width:100vw; padding:8px}
+      #stageWrap{grid-template-columns:1fr; grid-template-rows:1fr auto}
+      #sidePanel{max-height:260px}
+      .cols,.statsGrid,#presentArea{grid-template-columns:1fr}
+      .slide{width:100%}
+      .vizOptions{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div class="topbar">
+      <div class="titleBox">
+        <h1 class="title">INSIGHT DENIED</h1>
+        <div class="subtitle">A tiny satire of crime analytics, governance, and palette-based suffering.</div>
+      </div>
+      <div class="hud">
+        <div class="stat"><b>Case</b><span id="caseNum">1</span>/1</div>
+        <div class="stat"><b>Phase</b><span id="phaseName">Orientation</span></div>
+        <div class="stat"><b>Patience</b><span id="patienceTxt">5</span></div>
+        <div class="stat"><b>Approvals</b><span id="approvalTxt">0 / 5</span></div>
+      </div>
+    </div>
+
+    <div id="stageWrap">
+      <div class="panel" id="mainPanel"></div>
+
+      <div class="panel" id="sidePanel">
+        <div class="miniBox">
+          <div class="miniHeader">Insight Meter</div>
+          <div class="meter"><div id="insightFill" class="fill"></div></div>
+          <div class="small" id="insightLabel">0%</div>
+        </div>
+
+        <div class="miniBox">
+          <div class="miniHeader">Clarity Score</div>
+          <div class="meter"><div id="clarityFill" class="fill"></div></div>
+          <div class="small" id="clarityLabel">0%</div>
+        </div>
+
+        <div class="miniBox">
+          <div class="miniHeader">Analyst Inner Monologue</div>
+          <div class="quote" id="quoteBox">Waiting for leadership to rediscover charts.</div>
+        </div>
+
+        <div class="miniBox">
+          <div class="miniHeader">Mission Feed</div>
+          <div class="small mono" id="missionBox">Load case file...</div>
+        </div>
+
+        <div class="btnRow">
+          <button class="warn" id="restartBtn">Restart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (sel, root=document) => root.querySelector(sel);
+      const rand = (n) => Math.floor(Math.random() * n);
+      const pick = (arr) => arr[rand(arr.length)];
+      const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+      const state = {
+        phase: 0,
+        caseNum: 1,
+        patience: 5,
+        approvals: 0,
+        rejections: 0,
+        insight: 0,
+        clarity: 0,
+        morale: 100,
+        actionableCount: 0,
+        crimesPrevented: 0,
+        chosenRoot: null,
+        chosenViz: null,
+        chosenMode: 1,
+        slidesBuilt: [],
+        leadershipIndex: 0,
+        currentLeader: null,
+        usedCards: new Set(),
+        randomSeed: Math.random(),
+        caseData: null
+      };
+
+      const dataPools = {
+        neighborhoods: ["South Grid", "Riverton", "Old Dock", "Ward 7", "Central Loop", "Ash Corridor", "Maple Terrace", "Station District"],
+        types: ["ShotSpotter ping", "Call for Service", "911 call", "Suspicious person", "Battery", "Disturbance", "Robbery", "Auto theft"],
+        days: ["MON","TUE","WED","THU","FRI","SAT","SUN"],
+        times: ["22:14","23:48","00:31","01:12","21:57","19:41","02:05","00:54","23:11"],
+        clues: [
+          {
+            root: "Late-night bar cluster",
+            left: "late-night bar",
+            right: "friday spikes",
+            decoy: ["school release", "snowstorm", "dog parade"],
+            insight: "Alcohol-serving corridor drives repeat violence around closing time."
+          },
+          {
+            root: "Transit transfer bottleneck",
+            left: "station crowding",
+            right: "payday weekends",
+            decoy: ["bird scooters", "county fair", "leaf blower"],
+            insight: "Dense transfers create predictable robbery windows."
+          },
+          {
+            root: "Parking lot retaliation pattern",
+            left: "social media feud",
+            right: "overnight lots",
+            decoy: ["library fines", "farmer's market", "new mural"],
+            insight: "Prior conflicts are surfacing at known gathering lots."
+          },
+          {
+            root: "After-hours retail hotspot",
+            left: "24hr convenience",
+            right: "repeat offenders",
+            decoy: ["museum gala", "garden club", "hot yoga"],
+            insight: "Limited guardianship + repeat foot traffic = stable hotspot."
+          }
+        ],
+        snippets: [
+          "Trend is concentrated in two micro-locations, not citywide.",
+          "Peak activity occurs in a narrow 2-hour window.",
+          "Response improved despite complaint volume increasing.",
+          "Intervention likely needs place-based prevention, not blanket saturation.",
+          "This is not random. It is embarrassingly schedulable.",
+          "The red dots are not decorative. They are your staffing problem.",
+          "Funding one focused intervention beats six vague meetings.",
+          "Same addresses. Same nights. Same surprise at the briefing."
+        ],
+        charts: [
+          { id:"heat", name:"Heat Map", goodFor:["Late-night bar cluster","After-hours retail hotspot","Parking lot retaliation pattern"], desc:"Shows spatial concentration and hotspot logic."},
+          { id:"line", name:"Line Graph", goodFor:["Late-night bar cluster","Transit transfer bottleneck"], desc:"Shows timing spikes and recurring patterns."},
+          { id:"bar", name:"Bar Chart", goodFor:["After-hours retail hotspot","Transit transfer bottleneck"], desc:"Good for category comparison but not perfect for place + time."},
+          { id:"pie", name:"Pie Chart", goodFor:[], desc:"Good for proving someone attended one Excel webinar."}
+        ],
+        leaders: [
+          {name:"Chief", title:"Concerned About Headlines", style:"ops"},
+          {name:"Mayor", title:"Concerned About Optics", style:"executive"},
+          {name:"Finance Guy", title:"Concerned About Money Existing", style:"roi"},
+          {name:"Deputy Chief", title:"Concerned About Being Copied", style:"ops"},
+          {name:"Comms Director", title:"Concerned About Colors", style:"executive"}
+        ],
+        complaints: {
+          common: [
+            "Can you make the font larger?",
+            "Can you move this to one slide?",
+            "This is great, but can we make it less negative?",
+            "Can you show me the same chart but simpler?",
+            "Can we remove the numbers and keep the takeaway?",
+            "Can you add more detail but also make it shorter?",
+            "I liked the earlier version better.",
+            "I don’t need all this context, just tell me everything."
+          ],
+          ops: [
+            "Can you put this into one sentence and also make it operationally profound?",
+            "So what you're saying is... crime happens where crime keeps happening?",
+            "How many officers does this magically save me by Friday?",
+            "Can you move this to one slide and keep the tactical nuance?",
+            "Can you make the font larger and the chart smaller?",
+            "This all sounds useful. I hate that."
+          ],
+          executive: [
+            "Too many numbers. Can you make the numbers feel more inspiring?",
+            "I need this simplified for people who dislike nouns.",
+            "Can you make the bad trend look more 'strategic'?",
+            "Can you make the red more friendly?",
+            "Can you make it blue instead of red?",
+            "This may be accurate, but is it helpful politically?",
+            "Can we remove the numbers and keep the takeaway?"
+          ],
+          roi: [
+            "Where’s the ROI?",
+            "Where's the ROI?",
+            "Can we call this a pilot so it sounds cheaper?",
+            "Can we reduce the chart and increase the phrase 'cost neutral'?",
+            "Does this insight come with a smaller budget?",
+            "If it worked, why does it still require funding?",
+            "Can you make it blue instead of red? Red sounds expensive."
+          ]
+        },
+        detailCards: [
+          {label:"Show hotspot pattern", type:"spatial", good:["ops","executive"]},
+          {label:"Show time-window spike", type:"temporal", good:["ops","roi"]},
+          {label:"Translate to executive summary", type:"summary", good:["executive"]},
+          {label:"Mention reduced repeat calls", type:"impact", good:["roi","ops"]},
+          {label:"Use the word actionable", type:"actionable", good:["executive","roi","ops"]},
+          {label:"Explain uncertainty honestly", type:"honest", good:["ops"]},
+          {label:"Offer pilot intervention", type:"pilot", good:["roi","executive"]},
+          {label:"Increase font size", type:"font", good:["executive"]},
+          {label:"Simplify takeaway", type:"simplify", good:["executive","roi"]},
+          {label:"Reframe for executives", type:"reframe", good:["executive"]},
+          {label:"Rename as pilot initiative", type:"pilotRename", good:["roi","executive"]},
+          {label:"Change chart colors", type:"color", good:["executive","roi"]},
+          {label:"Defend the palette choice", type:"palette", good:[]}
+        ],
+        quotes: [
+          "They solved zero crimes today but vetoed my palette.",
+          "I found the hotspot. Leadership found the fonts.",
+          "The chart is clear. The room is not.",
+          "Another day of translating patterns into acceptable feelings.",
+          "The data said 'intervene here.' The meeting said 'circle back.'",
+          "We reduced ambiguity but increased stakeholder discomfort.",
+          "They rejected the recommendation but aligned strongly on margins.",
+          "The intervention is optional. The font discussion is mandatory.",
+          "We have achieved stakeholder confusion at scale.",
+          "The data was actionable until it entered the conference room.",
+          "I built a hotspot analysis. They built a formatting issue.",
+          "I brought evidence. They brought adjectives.",
+          "My model predicts risk. Their model predicts reactions.",
+          "Clarity improved. Consensus requested a rebrand."
+        ]
+      };
+
+      const mainPanel = $("#mainPanel");
+      const phaseName = $("#phaseName");
+      const insightFill = $("#insightFill");
+      const clarityFill = $("#clarityFill");
+      const insightLabel = $("#insightLabel");
+      const clarityLabel = $("#clarityLabel");
+      const quoteBox = $("#quoteBox");
+      const missionBox = $("#missionBox");
+      const caseNum = $("#caseNum");
+      const patienceTxt = $("#patienceTxt");
+      const approvalTxt = $("#approvalTxt");
+
+      const domReady = [mainPanel, phaseName, insightFill, clarityFill, insightLabel, clarityLabel, quoteBox, missionBox, caseNum, patienceTxt, approvalTxt].every(Boolean);
+
+      function beep(freq=440, duration=0.05, type="square", vol=0.02){
+        try{
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if(!AC) return;
+          if(!beep.ctx) beep.ctx = new AC();
+          const ctx = beep.ctx;
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.value = vol;
+          o.connect(g); g.connect(ctx.destination);
+          o.start();
+          o.stop(ctx.currentTime + duration);
+        }catch(e){}
+      }
+
+      function updateHud(){
+        caseNum.textContent = state.caseNum;
+        patienceTxt.textContent = state.patience;
+        approvalTxt.textContent = `${state.approvals} / 5`;
+        insightFill.style.width = `${state.insight}%`;
+        clarityFill.style.width = `${state.clarity}%`;
+        insightLabel.textContent = `${state.insight}%`;
+        clarityLabel.textContent = `${state.clarity}%`;
+        quoteBox.textContent = pick(dataPools.quotes);
+      }
+
+      function setMission(text){
+        missionBox.textContent = text;
+      }
+
+      function setPhase(name){
+        phaseName.textContent = name;
+      }
+
+      function makeCase(){
+        const clue = pick(dataPools.clues);
+        const day = pick(["FRI","SAT","SUN"]);
+        const neighborhood = pick(dataPools.neighborhoods);
+        const logs = [];
+        const baitCount = 18 + rand(5);
+        for(let i=0;i<baitCount;i++){
+          const suspicious = Math.random() < 0.45;
+          const nearRoot = suspicious ? (
+            clue.root.includes("bar") ? (Math.random()<0.6 ? "bar closing crowd" : "disturbance near tavern") :
+            clue.root.includes("Transit") ? (Math.random()<0.6 ? "platform overflow" : "robbery at transfer") :
+            clue.root.includes("Parking") ? (Math.random()<0.6 ? "group loitering in lot" : "shots fired from vehicle") :
+            "retail lot disturbance"
+          ) : pick(["noise complaint", "lost property", "stray dog", "alarm cancel", "welfare check", "illegal fireworks", "open hydrant"]);
+          logs.push({
+            text: `${pick(dataPools.days)} ${pick(dataPools.times)} | ${pick(dataPools.neighborhoods)} | ${pick(dataPools.types)} | ${nearRoot}`,
+            good: suspicious
+          });
+        }
+        logs.sort(() => Math.random() - 0.5);
+        return { clue, day, neighborhood, logs };
+      }
+
+      function changeInsight(delta){
+        state.insight = clamp(state.insight + delta, 0, 100);
+        updateHud();
+      }
+
+      function changeClarity(delta){
+        state.clarity = clamp(state.clarity + delta, 0, 100);
+        updateHud();
+      }
+
+      function changeMorale(delta){
+        state.morale = clamp(state.morale + delta, 0, 100);
+      }
+
+      function resetGame(){
+        state.phase = 0;
+        state.caseNum = 1;
+        state.patience = 5;
+        state.approvals = 0;
+        state.rejections = 0;
+        state.insight = 0;
+        state.clarity = 0;
+        state.morale = 100;
+        state.actionableCount = 0;
+        state.crimesPrevented = 8 + rand(41);
+        state.chosenRoot = null;
+        state.chosenViz = null;
+        state.chosenMode = 1;
+        state.slidesBuilt = [];
+        state.leadershipIndex = 0;
+        state.currentLeader = null;
+        state.usedCards = new Set();
+        state.caseData = makeCase();
+        updateHud();
+        showIntro();
+      }
+
+      function showIntro(){
+        setPhase("Orientation");
+        setMission("Brief: find a pattern, build a clean narrative, survive the presentation.");
+        mainPanel.innerHTML = `
+          <div class="overlay">
+            <div class="overlayCard">
+              <h2 class="big">Open Case File: "Insight Denied"</h2>
+              <div class="cols">
+                <div>
+                  <p>You are a crime data analyst. You have patterns, context, and one fragile cup of coffee.</p>
+                  <p>Your job: extract a useful insight from noisy public safety data, build a visualization, turn it into slides, then present it to leadership before someone asks why the chart isn't blue enough.</p>
+                  <div class="badge">3–5 minute case</div>
+                  <div class="badge">dry bureaucracy comedy</div>
+                  <div class="badge">mildly actionable suffering</div>
+                </div>
+                <div class="miniBox">
+                  <div class="miniHeader">Controls</div>
+                  <div class="small">
+                    • Tap/click logs to filter useful records<br>
+                    • Choose the right root cause pairing<br>
+                    • Pick a chart type that actually helps<br>
+                    • Build 3 slides<br>
+                    • Survive 5 leadership complaints<br><br>
+                    Win by earning <b>3 approvals</b>.
+                  </div>
+                </div>
+              </div>
+              <div class="ticker mono">Case seed loaded. Leadership tolerance remains theoretical.<br>Some events in this simulation may resemble real meetings.</div>
+              <div class="footerBtns">
+                <button class="warn" id="introRestart">New Random Case</button>
+                <button class="primary" id="startBtn">Start Case</button>
+              </div>
+            </div>
+          </div>
+        `;
+        $("#startBtn").onclick = () => {
+          beep(650,.05);
+          state.phase = 1;
+          showDataReview();
+        };
+        $("#introRestart").onclick = () => {
+          state.caseData = makeCase();
+          beep(320,.07);
+          showIntro();
+        };
+      }
+
+      function floatText(parent, text, x, y, color="#fff"){
+        const el = document.createElement("div");
+        el.className = "floatHint";
+        el.textContent = text;
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.color = color;
+        parent.appendChild(el);
+        setTimeout(() => el.remove(), 800);
+      }
+
+      function showDataReview(){
+        setPhase("Data Review");
+        setMission("Click suspicious records to connect dots and fill the Insight Meter.");
+        const { logs } = state.caseData;
+        let correct = 0, wrong = 0;
+        mainPanel.innerHTML = `
+          <div class="phaseTag">PHASE 1</div>
+          <h2 class="phaseTitle">Data Review</h2>
+          <div class="desc">The feed is full of noise, duplicates, and things that somehow became your problem. Click the records that look like they belong to the real pattern.</div>
+          <div id="logArea" class="mono"></div>
+          <div class="btnRow">
+            <button class="primary" id="finishReview" disabled>Done Filtering</button>
+          </div>
+        `;
+        const logArea = $("#logArea");
+        logs.forEach((row, i) => {
+          const div = document.createElement("div");
+          div.className = "logLine";
+          div.innerHTML = `<span class="meta">#${String(i+1).padStart(2,"0")}</span> ${row.text}`;
+          div.dataset.clicked = "0";
+          div.addEventListener("click", () => {
+            if(div.dataset.clicked === "1") return;
+            div.dataset.clicked = "1";
+            const r = div.getBoundingClientRect();
+            const p = logArea.getBoundingClientRect();
+            const x = r.left - p.left + 90;
+            const y = r.top - p.top + 8;
+            if(row.good){
+              div.classList.add("goodPick");
+              correct++;
+              changeInsight(8);
+              changeMorale(1);
+              beep(740,.045);
+              floatText(logArea, "+INSIGHT", x, y, "#72f1b8");
+            } else {
+              div.classList.add("badPick");
+              wrong++;
+              changeInsight(2);
+              changeMorale(-2);
+              beep(180,.05,"sawtooth",.015);
+              floatText(logArea, "noise", x, y, "#ff9da1");
+            }
+            if(correct + wrong >= 8 || state.insight >= 56){
+              $("#finishReview").disabled = false;
+            }
+          });
+          logArea.appendChild(div);
+        });
+        $("#finishReview").onclick = () => {
+          if(correct >= 4) changeInsight(12);
+          else changeInsight(4);
+          beep(500,.06);
+          state.phase = 2;
+          showBrainstorm();
+        };
+      }
+
+      function showBrainstorm(){
+        setPhase("Brainstorm");
+        setMission("Connect the strongest clue pair to identify the likely root cause.");
+        const clue = state.caseData.clue;
+        const bank = [clue.left, clue.right, ...clue.decoy].sort(() => Math.random() - 0.5);
+        let selected = [];
+        mainPanel.innerHTML = `
+          <div class="phaseTag">PHASE 2</div>
+          <h2 class="phaseTitle">Brainstorm</h2>
+          <div class="desc">You have a whiteboard, five sticky notes, and exactly one useful theory before someone schedules a task force.</div>
+          <div class="miniBox">
+            <div class="miniHeader">Word Bank</div>
+            <div class="wordBank" id="wordBank"></div>
+          </div>
+
+          <div class="formula">
+            <div class="slot" id="slotA">Pick clue 1</div>
+            <div class="eq">+</div>
+            <div class="slot" id="slotB">Pick clue 2</div>
+            <div class="eq">=</div>
+            <div class="slot" id="slotC">root cause?</div>
+          </div>
+
+          <div class="btnRow">
+            <button class="good" id="testTheory">Test Theory</button>
+          </div>
+
+          <div class="miniBox" style="margin-top:10px">
+            <div class="miniHeader">Analyst thought</div>
+            <div class="small">Somewhere between "repeat location" and "known temporal pattern" lies a truth that will be politely ignored.</div>
+          </div>
+        `;
+
+        const wordBank = $("#wordBank");
+        const slotA = $("#slotA"), slotB = $("#slotB"), slotC = $("#slotC");
+        bank.forEach(word => {
+          const chip = document.createElement("div");
+          chip.className = "chip";
+          chip.textContent = word;
+          chip.onclick = () => {
+            if(chip.classList.contains("selected")) return;
+            if(selected.length >= 2) return;
+            chip.classList.add("selected");
+            selected.push(word);
+            if(selected.length === 1){
+              slotA.textContent = word;
+              slotA.classList.add("filled");
+            } else {
+              slotB.textContent = word;
+              slotB.classList.add("filled");
+            }
+          };
+          wordBank.appendChild(chip);
+        });
+
+        $("#testTheory").onclick = () => {
+          if(selected.length < 2){
+            slotC.textContent = "needs 2 clues";
+            return;
+          }
+          const good = selected.includes(clue.left) && selected.includes(clue.right);
+          if(good){
+            slotC.textContent = clue.root;
+            slotC.classList.add("filled");
+            state.chosenRoot = clue.root;
+            changeInsight(18);
+            changeClarity(14);
+            changeMorale(6);
+            beep(820,.05);
+            setMission(clue.insight);
+          } else {
+            slotC.textContent = "community complexity task force";
+            slotC.classList.add("filled");
+            state.chosenRoot = "vague multipronged issue";
+            changeClarity(4);
+            changeMorale(-6);
+            beep(200,.07,"triangle",.02);
+            setMission("Theory weak. Stakeholders now feel invited.");
+          }
+          setTimeout(() => {
+            state.phase = 3;
+            showBuildViz();
+          }, 650);
+        };
+      }
+
+      function showBuildViz(){
+        setPhase("Build Viz");
+        setMission("Choose the visualization that best communicates the pattern.");
+        const goodCharts = dataPools.charts.filter(c => c.goodFor.includes(state.caseData.clue.root)).map(c => c.id);
+        mainPanel.innerHTML = `
+          <div class="phaseTag">PHASE 3</div>
+          <h2 class="phaseTitle">Build Viz</h2>
+          <div class="desc">Select one chart type. Remember: just because leadership can pronounce "pie chart" doesn't mean you should use one.</div>
+          <div class="vizOptions" id="vizOptions"></div>
+          <div class="btnRow">
+            <button class="primary" id="confirmViz" disabled>Lock Viz</button>
+          </div>
+        `;
+        const wrap = $("#vizOptions");
+        let selected = null;
+        dataPools.charts.forEach(c => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+            <div><b>${c.name}</b></div>
+            <div class="small">${c.desc}</div>
+            <div class="preview ${c.id==="line"?"linePreview":c.id==="heat"?"heatPreview":c.id==="bar"?"barPreview":"piePreview"}"></div>
+          `;
+          card.onclick = () => {
+            [...wrap.children].forEach(ch => ch.classList.remove("selected"));
+            card.classList.add("selected");
+            selected = c;
+            $("#confirmViz").disabled = false;
+          };
+          wrap.appendChild(card);
+        });
+
+        $("#confirmViz").onclick = () => {
+          state.chosenViz = selected.id;
+          if(goodCharts.includes(selected.id)){
+            changeClarity(24);
+            changeMorale(4);
+            beep(720,.05);
+            setMission(`${selected.name} chosen. Miraculously appropriate.`);
+          } else if(selected.id === "pie"){
+            changeClarity(2);
+            changeMorale(-10);
+            beep(160,.08,"square",.02);
+            setMission("Pie chart chosen. Somewhere, a statistician fainted.");
+          } else {
+            changeClarity(10);
+            changeMorale(-2);
+            beep(500,.04);
+            setMission(`${selected.name} is defensible if everyone squints.`);
+          }
+          setTimeout(() => {
+            state.phase = 4;
+            showPowerPoint();
+          }, 700);
+        };
+      }
+
+      function slidePreviewHTML(index, slide){
+        const chartName = state.chosenViz ? dataPools.charts.find(c => c.id === state.chosenViz)?.name : "No chart";
+        return `
+          <b>Slide ${index+1}</b><br>
+          <span class="small">${slide || "Empty slide. Still somehow on the agenda."}</span>
+          <div class="small" style="margin-top:6px;color:#c8daf9">${index===1 ? "Chart: " + chartName : ""}</div>
+        `;
+      }
+
+      function showPowerPoint(){
+        setPhase("PowerPoint");
+        setMission("Build 3 slides and decide how much truth leadership can tolerate at once.");
+        state.slidesBuilt = ["","",""];
+        mainPanel.innerHTML = `
+          <div class="phase4Wrap">
+            <div class="phase4Body">
+              <div class="phaseTag">PHASE 4</div>
+              <h2 class="phaseTitle">PowerPoint Assembly</h2>
+              <div class="desc">Choose three message snippets. Then set your briefing tone: technical, balanced, or executive-safe.</div>
+
+              <div class="miniBox">
+                <div class="miniHeader">Slide Snippets</div>
+                <div id="snippetBank"></div>
+              </div>
+
+              <div class="toggleRow" style="margin:10px 0">
+                <div class="miniHeader" style="margin:0">Narration Mode</div>
+                <div class="scale" id="modeScale">
+                  <button data-mode="0">Technical</button>
+                  <button data-mode="1" class="selectedMode">Balanced</button>
+                  <button data-mode="2">Executive</button>
+                </div>
+              </div>
+
+              <div class="slides" id="slides"></div>
+            </div>
+
+            <div class="phase4Footer">
+              <div class="btnRow" style="margin-top:0">
+                <button class="primary" id="presentBtn" disabled>Present to Leadership</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const normalizeSlide = (txt) => (typeof txt === "string" ? txt.trim() : "");
+        const countValidSlides = () => state.slidesBuilt.reduce((n, s) => n + (normalizeSlide(s) ? 1 : 0), 0);
+        const updatePresentButtonState = () => {
+          const btn = $("#presentBtn");
+          if(!btn) return;
+          btn.disabled = countValidSlides() < 3;
+        };
+
+        const snippetBank = $("#snippetBank");
+        const snippets = [...dataPools.snippets].sort(() => Math.random()-0.5).slice(0,6);
+        const slides = $("#slides");
+
+        for(let i=0;i<3;i++){
+          const slide = document.createElement("div");
+          slide.className = "slide";
+          slide.innerHTML = slidePreviewHTML(i, "");
+          slide.dataset.index = i;
+          slides.appendChild(slide);
+        }
+
+        snippets.forEach(text => {
+          const btn = document.createElement("button");
+          btn.className = "snippet";
+          btn.textContent = text;
+          btn.onclick = () => {
+            const emptyIndex = state.slidesBuilt.findIndex(s => !s);
+            if(emptyIndex === -1) return;
+            state.slidesBuilt[emptyIndex] = text;
+            const slide = slides.children[emptyIndex];
+            slide.classList.add("ready");
+            slide.innerHTML = slidePreviewHTML(emptyIndex, text);
+            btn.disabled = true;
+            btn.style.opacity = .45;
+            beep(620,.04);
+            updatePresentButtonState();
+          };
+          snippetBank.appendChild(btn);
+        });
+
+        updatePresentButtonState();
+
+        $("#modeScale").onclick = (e) => {
+          const btn = e.target.closest("button[data-mode]");
+          if(!btn) return;
+          [...$("#modeScale").children].forEach(b => b.classList.remove("selectedMode"));
+          btn.classList.add("selectedMode");
+          state.chosenMode = Number(btn.dataset.mode);
+        };
+
+        $("#presentBtn").onclick = () => {
+          updatePresentButtonState();
+          if($("#presentBtn").disabled) return;
+          if(state.chosenMode === 1) changeClarity(16);
+          else if(state.chosenMode === 2) changeClarity(12);
+          else changeClarity(8);
+          if(state.chosenMode === 0) changeMorale(2);
+          if(state.chosenMode === 2) state.actionableCount += 2;
+          beep(880,.05);
+          state.phase = 5;
+          showPresentation();
+        };
+      }
+
+      function leaderBubbleText(leader){
+        const styleLines = dataPools.complaints[leader.style] || [];
+        const commonLines = dataPools.complaints.common || [];
+        const blended = [...styleLines, ...commonLines];
+        return pick(blended.length ? blended : ["Can we revisit this in Q4 with different colors?"]);
+      }
+
+      function renderLeaderStage(decisionText = "", decisionClass = "neutral"){
+        const leader = state.currentLeader;
+        const approvalDots = new Array(5).fill(0).map((_,i)=>{
+          if(i < state.approvals) return '<div class="dot win"></div>';
+          if(i < state.approvals + state.rejections) return '<div class="dot lose"></div>';
+          return '<div class="dot pending"></div>';
+        }).join("");
+
+        mainPanel.innerHTML = `
+          <div class="phaseTag">PHASE 5</div>
+          <h2 class="phaseTitle">Presentation</h2>
+          <div class="desc">Leadership review. Try to defend your work before someone asks for a dashboard and fewer findings.</div>
+          <div class="approvalDots">${approvalDots}</div>
+          <div id="presentArea">
+            <div class="leaderArea">
+              <div class="avatarRow">
+                <div class="avatar"></div>
+                <div>
+                  <div><b>${leader.name}</b> — <span class="small">${leader.title}</span></div>
+                  <div class="bubble" style="margin-top:8px">${leaderBubbleText(leader)}</div>
+                </div>
+              </div>
+              <div class="miniBox">
+                <div class="miniHeader">Briefing Context</div>
+                <div class="small">
+                  Root cause: <b>${state.chosenRoot || "Untested theory"}</b><br>
+                  Chart: <b>${dataPools.charts.find(c=>c.id===state.chosenViz)?.name || "None"}</b><br>
+                  Tone: <b>${["Technical","Balanced","Executive"][state.chosenMode]}</b>
+                </div>
+              </div>
+              ${decisionText ? `<div class="decision ${decisionClass}">${decisionText}</div>` : ""}
+            </div>
+            <div class="responseArea">
+              <div class="miniHeader">Response Cards</div>
+              <div class="small" style="margin-bottom:10px">Use the most helpful response for this person. Or spend patience to spoon-feed the obvious.</div>
+              <div class="detailCards" id="detailCards"></div>
+              <div class="btnRow">
+                <button class="warn" id="spendPatience">Spend 1 Patience: simplify harder</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const cards = $("#detailCards");
+        dataPools.detailCards.forEach((d, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "detail";
+          btn.textContent = d.label;
+          if(state.usedCards.has(idx)) btn.classList.add("used");
+          btn.onclick = () => {
+            if(state.usedCards.has(idx)) return;
+            state.usedCards.add(idx);
+            resolveLeader(d, false);
+          };
+          cards.appendChild(btn);
+        });
+
+        $("#spendPatience").onclick = () => {
+          if(state.patience <= 0) return;
+          state.patience--;
+          state.actionableCount++;
+          updateHud();
+          resolveLeader({label:"Spoon-fed summary", type:"summary", good:[leader.style]}, true);
+        };
+      }
+
+      function resolveLeader(card, spentPatience){
+        const leader = state.currentLeader;
+        let score = 0;
+
+        if(card.good.includes(leader.style)) score += 2;
+        if(card.type === "actionable"){ score += 1; state.actionableCount++; }
+        if(card.type === "font" && leader.style === "executive") score += 1;
+        if(card.type === "simplify" && (leader.style === "executive" || leader.style === "roi")) score += 1;
+        if(card.type === "reframe" && leader.style === "executive") score += 1;
+        if(card.type === "pilotRename" && (leader.style === "roi" || leader.style === "executive")) score += 1;
+        if(card.type === "color" && leader.style === "executive") score += 1;
+        if(card.type === "palette") score -= 2;
+        if(state.chosenViz === "pie") score -= 1;
+        if(state.clarity >= 55) score += 1;
+        if(state.chosenMode === 1) score += 1;
+        if(state.chosenMode === 2 && leader.style === "executive") score += 1;
+        if(state.chosenMode === 0 && leader.style === "roi") score -= 1;
+        if(spentPatience) score += 1;
+
+        const approved = score >= 3;
+        let msg = "";
+        let cls = "neutral";
+
+        if(approved){
+          state.approvals++;
+          changeMorale(3);
+          beep(760,.06);
+          msg = `${leader.name} nods reluctantly. Approval granted. They understood 63% of it and disliked all 63%.`;
+          cls = "yes";
+        } else {
+          state.rejections++;
+          changeMorale(-8);
+          beep(160,.09,"sawtooth",.02);
+          msg = `${leader.name} rejects it. Request logged for "fewer findings and more alignment."`;
+          cls = "no";
+        }
+
+        updateHud();
+        renderLeaderStage(msg, cls);
+
+        setTimeout(() => {
+          if(state.approvals >= 3 || state.rejections >= 3 || state.approvals + state.rejections >= 5){
+            showEnding();
+          } else {
+            state.leadershipIndex++;
+            state.currentLeader = dataPools.leaders[state.leadershipIndex];
+            renderLeaderStage();
+          }
+        }, 1100);
+      }
+
+      function showPresentation(){
+        setPhase("Presentation");
+        setMission("Defend insight without losing the room, your patience, or the chart.");
+        state.leadershipIndex = 0;
+        state.currentLeader = dataPools.leaders[0];
+        renderLeaderStage();
+      }
+
+      function drawPixelAnalyst(canvas, happy=true){
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0,0,w,h);
+
+        ctx.fillStyle = "#101726";
+        ctx.fillRect(0,0,w,h);
+        ctx.fillStyle = "#18233a";
+        ctx.fillRect(0,h*0.72,w,h*0.28);
+
+        ctx.fillStyle = "#7a5a3a";
+        ctx.fillRect(w*0.18,h*0.62,w*0.48,h*0.08);
+        ctx.fillStyle = "#5a4027";
+        ctx.fillRect(w*0.2,h*0.7,w*0.03,h*0.14);
+        ctx.fillRect(w*0.58,h*0.7,w*0.03,h*0.14);
+
+        ctx.fillStyle = "#2d405f";
+        ctx.fillRect(w*0.42,h*0.38,w*0.22,h*0.18);
+        ctx.fillStyle = "#8bd2ff";
+        ctx.fillRect(w*0.445,h*0.405,w*0.17,h*0.13);
+
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(w*0.47,h*0.49,16,16);
+        ctx.fillStyle = "#72f1b8";
+        ctx.fillRect(w*0.50,h*0.46,16,19);
+        ctx.fillStyle = "#ff7f7f";
+        ctx.fillRect(w*0.53,h*0.44,16,21);
+
+        const px = Math.floor(w*0.26), py = Math.floor(h*0.44), s = 8;
+        ctx.fillStyle = "#f2d3b1";
+        ctx.fillRect(px, py, s*3, s*3);
+        ctx.fillStyle = "#243a63";
+        ctx.fillRect(px, py, s*3, s);
+        ctx.fillStyle = "#4062a1";
+        ctx.fillRect(px+s*0.5, py+s*3, s*2, s*4);
+        ctx.fillStyle = "#2b1a1a";
+        ctx.fillRect(px+s*0.6, py+s*7, s*0.7, s*2);
+        ctx.fillRect(px+s*1.7, py+s*7, s*0.7, s*2);
+        ctx.fillStyle = "#f2d3b1";
+        ctx.fillRect(px-s*0.8, py+s*3.5, s*1.3, s*0.7);
+        ctx.fillRect(px+s*2.5, py+s*3.5, s*1.3, s*0.7);
+
+        ctx.fillStyle = "#111";
+        ctx.fillRect(px+s*0.8, py+s*1.3, 3, 3);
+        ctx.fillRect(px+s*2.0, py+s*1.3, 3, 3);
+        if(happy){
+          ctx.fillRect(px+s*1.1, py+s*2.2, 8, 2);
+        } else {
+          ctx.fillRect(px+s*1.1, py+s*2.5, 8, 2);
+        }
+
+        ctx.fillStyle = "#dfe8f7";
+        ctx.fillRect(w*0.2,h*0.56,50,30);
+        ctx.fillRect(w*0.28,h*0.58,44,24);
+
+        ctx.fillStyle = "#7b5a3c";
+        ctx.fillRect(w*0.82,h*0.66,30,26);
+        ctx.fillStyle = "#59b26f";
+        ctx.beginPath();
+        ctx.arc(w*0.835,h*0.63,16,0,Math.PI*2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(w*0.86,h*0.61,12,0,Math.PI*2); ctx.fill();
+      }
+
+      function showEnding(){
+        const win = state.approvals >= 3;
+        setPhase(win ? "Partial Approval" : "Denied");
+        setMission(win
+          ? "Problem reduced 42%... budget approved for next quarter only."
+          : "Insight denied. Try again after the next shooting spike."
+        );
+        if(win){
+          state.crimesPrevented += 12 + rand(31);
+          changeMorale(6);
+        } else {
+          state.crimesPrevented += rand(8);
+          changeMorale(-18);
+        }
+
+        mainPanel.innerHTML = `
+          <div class="overlay">
+            <div class="overlayCard">
+              <h2 class="big">${win ? "Partial Approval Achieved" : "Insight Denied"}</h2>
+              <canvas id="canvas" width="700" height="260"></canvas>
+              <div class="ticker mono">${win
+                ? "Result: Problem reduced 42%. Funding restored until the next quarter's selective amnesia."
+                : "Result: Recommendations deferred pending a color refresh, broader alignment, and perhaps fate."}
+              </div>
+
+              <div class="statsGrid">
+                <div class="statCard">
+                  <div class="small">Crimes prevented</div>
+                  <div class="n">${state.crimesPrevented}</div>
+                </div>
+                <div class="statCard">
+                  <div class="small">Times “actionable” was said</div>
+                  <div class="n">${state.actionableCount}</div>
+                </div>
+                <div class="statCard">
+                  <div class="small">Morale</div>
+                  <div class="n">${clamp(state.morale,0,100)}%</div>
+                </div>
+              </div>
+
+              <div class="miniBox" style="margin-top:10px">
+                <div class="miniHeader">Case Summary</div>
+                <div class="small">
+                  Root cause identified: <b>${state.caseData.clue.root}</b><br>
+                  Your diagnosis: <b>${state.chosenRoot || "none"}</b><br>
+                  Viz selected: <b>${dataPools.charts.find(c=>c.id===state.chosenViz)?.name || "none"}</b><br>
+                  Leadership approvals: <b>${state.approvals}</b> | Rejections: <b>${state.rejections}</b>
+                </div>
+              </div>
+
+              <div class="footerBtns">
+                <button class="warn" id="playAgain">Run Another Case</button>
+                <button class="primary" id="sameStyle">Retry Same Bureaucracy</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const canvas = $("#canvas");
+        drawPixelAnalyst(canvas, win);
+        $("#playAgain").onclick = () => {
+          state.caseData = makeCase();
+          beep(700,.05);
+          resetForReplay(false);
+        };
+        $("#sameStyle").onclick = () => {
+          beep(380,.08);
+          resetForReplay(true);
+        };
+      }
+
+      function resetForReplay(sameCase){
+        state.phase = 1;
+        state.patience = 5;
+        state.approvals = 0;
+        state.rejections = 0;
+        state.insight = 0;
+        state.clarity = 0;
+        state.morale = 100;
+        state.actionableCount = 0;
+        state.crimesPrevented = 5 + rand(18);
+        state.chosenRoot = null;
+        state.chosenViz = null;
+        state.chosenMode = 1;
+        state.slidesBuilt = [];
+        state.leadershipIndex = 0;
+        state.currentLeader = null;
+        state.usedCards = new Set();
+        if(!sameCase) state.caseData = makeCase();
+        updateHud();
+        showDataReview();
+      }
+
+      function bootGame(){
+        if(!domReady){
+          if(document.body){
+            document.body.innerHTML = '<div style="padding:16px;color:#fff;background:#10131a;font-family:sans-serif">Insight Denied failed to boot: missing required UI nodes.</div>';
+          }
+          return;
+        }
+        $("#restartBtn").onclick = () => {
+          beep(280,.08);
+          resetGame();
+        };
+        resetGame();
+      }
+
+      try {
+        bootGame();
+      } catch (err) {
+        if(mainPanel){
+          mainPanel.innerHTML = `<div class="miniBox"><div class="miniHeader">Runtime issue</div><div class="small mono">${String(err && err.message ? err.message : err)}</div></div>`;
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
